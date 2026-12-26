@@ -1,0 +1,1040 @@
+local SRC=[==[
+do
+local g=getgenv and getgenv()or _G
+local q=queue_on_teleport or queueonteleport
+if q and isfile and readfile and not g.UCUI_Q and isfile("UCUI_main.lua")then
+g.UCUI_Q=true
+pcall(q,'if isfile("UCUI_auto.txt")and readfile("UCUI_auto.txt")=="0"then return end loadstring(readfile("UCUI_main.lua"))()')
+end
+end
+if not game:IsLoaded()then game.Loaded:Wait()end
+local P,R,U,TS,V,L,SS,RS,HS=game:GetService("Players"),game:GetService("RunService"),game:GetService("UserInputService"),game:GetService("TeleportService"),game:GetService("VirtualUser"),game:GetService("Lighting"),game:GetService("SoundService"),game:GetService("ReplicatedStorage"),game:GetService("HttpService")
+local lp,C,UI=P.LocalPlayer,{},nil
+local Rem=RS:WaitForChild("Remotes")
+local SR,SSy=Rem:WaitForChild("ShadowRequest"),Rem:WaitForChild("ShadowSync")
+local wm={__mode="k"}
+local S={cool=0,hp=40,boss=false,rl=false,rs=1,bag={},sets={{},{},{},{}},nc=false,at=false,al=false,mm=false,tpL=false,tpD=2,tpDs={},tpC={},dgL=false,dgD=2,dgDs={},dgC={},lCF=nil,alS={l={},t={},q=nil,o=setmetatable({},wm)},mmS=setmetatable({},wm),fuse=false,del=false,sel={},sync=nil,ncP={},ncO={},rQ=false,lK="",autoExec=false,c1x=0,c1y=0,c2x=0,c2y=0,c1en=false,c2en=false}
+local cfgF="UCUI_TP_"..tostring(game.PlaceId)..".json"
+local pickTarget=nil
+local autoDone=false
+local alive,K=true,{}
+local function serCF(t,n)local c={}for i=1,n do if t[i]then c[tostring(i)]={t[i]:GetComponents()}end end return c end
+local function serDs(t)local ds={}for k,v in pairs(t)do ds[tostring(k)]=v end return ds end
+local function desCF(src,dst)if type(src)~="table"then return end for k,v in pairs(src)do local i=tonumber(k)if i and type(v)=="table"and#v==12 then dst[i]=CFrame.new(unpack(v))end end end
+local function desDs(src,dst)if type(src)~="table"then return end for k,v in pairs(src)do local i=tonumber(k)if i and type(v)=="number"and v>=0 then dst[i]=v end end end
+local function saveCfg()if not writefile then return end pcall(function()writefile(cfgF,HS:JSONEncode({tpD=S.tpD,tpDs=serDs(S.tpDs),tpC=serCF(S.tpC,2),dgD=S.dgD,dgDs=serDs(S.dgDs),dgC=serCF(S.dgC,10),cool=math.min(S.cool,1),hp=S.hp,rl=S.rl,rs=S.rs,bag=S.bag,sets=S.sets,autoExec=S.autoExec,c1x=S.c1x,c1y=S.c1y,c2x=S.c2x,c2y=S.c2y,c1en=S.c1en,c2en=S.c2en}))end)end
+local function loadCfg()if not(isfile and readfile and isfile(cfgF))then return end local ok,d=pcall(function()return HS:JSONDecode(readfile(cfgF))end)if not ok or type(d)~="table"then return end if type(d.tpD)=="number"and d.tpD>=0 then S.tpD=d.tpD end if type(d.dgD)=="number"and d.dgD>=0 then S.dgD=d.dgD end desDs(d.tpDs,S.tpDs)desCF(d.tpC,S.tpC)desDs(d.dgDs,S.dgDs)desCF(d.dgC,S.dgC)if type(d.hp)=="number"and d.hp>=1 and d.hp<=99 then S.hp=d.hp end if d.cool==1 then S.cool=1 end if type(d.rl)=="boolean"then S.rl=d.rl end if d.rs==1 or d.rs==2 then S.rs=d.rs end if type(d.bag)=="table"then S.bag=d.bag end if type(d.sets)=="table"then for i=1,4 do if type(d.sets[i])=="table"then S.sets[i]=d.sets[i]end end end if type(d.autoExec)=="boolean"then S.autoExec=d.autoExec end if type(d.c1x)=="number"then S.c1x=d.c1x end if type(d.c1y)=="number"then S.c1y=d.c1y end if type(d.c2x)=="number"then S.c2x=d.c2x end if type(d.c2y)=="number"then S.c2y=d.c2y end if type(d.c1en)=="boolean"then S.c1en=d.c1en end if type(d.c2en)=="boolean"then S.c2en=d.c2en end end
+local HM={FireServer=true,Kick=true,kick=true,Teleport=true,TeleportToPlaceInstance=true,TeleportAsync=true,TeleportPartyAsync=true,TeleportToPrivateServer=true}
+local function prot()if getgenv and getgenv().UPL then return end if getgenv then getgenv().UPL=true end lp.Idled:Connect(function()pcall(function()V:CaptureController()V:ClickButton2(Vector2.new())end)end)if hookmetamethod and getnamecallmethod and checkcaller then local o;o=hookmetamethod(game,"__namecall",function(s,...)local m=getnamecallmethod()if HM[m]and not checkcaller()then if m=="FireServer"and s.Name=="AfkRejoin"then return nil end if s==lp and(m=="Kick"or m=="kick")then return nil end if s==TS and(m=="Teleport"or m=="TeleportToPlaceInstance"or m=="TeleportAsync"or m=="TeleportPartyAsync"or m=="TeleportToPrivateServer")then return nil end end return o(s,...)end)end if hookfunction then pcall(function()local o;o=hookfunction(lp.Kick,function(s,...)if s==lp then return nil end return o(s,...)end)end)end end
+local function chr()return lp.Character end
+local function rt()local c=chr()return c and c:FindFirstChild("HumanoidRootPart")end
+local function c3(r,g,b)return Color3.fromRGB(r,g,b)end
+local function u2(a,b,c,d)return UDim2.new(a,b,c,d)end
+local function cr(p,r)Instance.new("UICorner",p).CornerRadius=UDim.new(r and 1 or 0,r and 0 or 8)end
+local function pNm(k)return string.split(tostring(k),"|")[1]or tostring(k)end
+local function doDel()if not S.sync or not S.sync.Stacks then return end local lk,td,cn=S.sync.Locks or{},{},0 for k,v in pairs(S.sync.Stacks)do if type(v)=="number"and v>0 and not lk[k]and S.sel[pNm(k)]then td[k]={[1]=v}cn+=1 end end if cn>0 then pcall(function()SR:FireServer("DeleteMany",td)end)end end
+local function drag(f,h,cb)local d,mv,di,ds,sp=false,false h.InputBegan:Connect(function(i)if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then d,mv,ds,sp=true,false,i.Position,f.Position i.Changed:Connect(function()if i.UserInputState==Enum.UserInputState.End then d=false if not mv and cb then cb()end end end)end end)h.InputChanged:Connect(function(i)if i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch then di=i end end)K[#K+1]=U.InputChanged:Connect(function(i)if i==di and d then local dl=i.Position-ds if dl.Magnitude>6 then mv=true end f.Position=u2(sp.X.Scale,sp.X.Offset+dl.X,sp.Y.Scale,sp.Y.Offset+dl.Y)end end)end
+local TW=game:GetService("TweenService")
+local Q={bg=c3(18,17,28),row=c3(33,31,50),dim=c3(24,23,37),line=c3(62,56,96),tx=c3(241,239,250),sub=c3(152,147,180),acc=c3(124,82,240),acc2=c3(76,110,245),on=c3(38,190,125),off=c3(72,69,98),warn=c3(240,165,50),red=c3(196,62,84),sv=c3(27,82,66)}
+local GB,GM=Enum.Font.GothamBold,Enum.Font.GothamMedium
+local function new(c,p,t)local o=Instance.new(c)for k,v in pairs(t)do o[k]=v end o.Parent=p return o end
+local function tw(o,s,t)pcall(function()TW:Create(o,TweenInfo.new(s),t):Play()end)end
+local function rad(o,n)new("UICorner",o,{CornerRadius=n and UDim.new(0,n)or UDim.new(1,0)})return o end
+local function line(o,c,w)return new("UIStroke",o,{Color=c or Q.line,Thickness=w or 1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})end
+local function grad(o,a,b,r)return new("UIGradient",o,{Color=ColorSequence.new(a,b),Rotation=r or 0})end
+local function mkLab(p,x,y,w,h,tx,z,col,al)return new("TextLabel",p,{Position=u2(0,x,0,y),Size=u2(w<=0 and 1 or 0,w,0,h),BackgroundTransparency=1,Text=tx,TextSize=z,Font=GB,TextColor3=col or Q.tx,TextXAlignment=al or Enum.TextXAlignment.Left})end
+local function mkBtn(p,y,tx,bg)return rad(new("TextButton",p,{Size=u2(1,-12,0,32),Position=u2(0,4,0,y),BackgroundColor3=bg or Q.row,TextColor3=Q.tx,Font=GB,TextSize=11,Text=tx,Active=true,BorderSizePixel=0}),8)end
+-- main action: bright gradient button
+local function mkAct(p,y,tx)local b=mkBtn(p,y,tx,Color3.new(1,1,1))grad(b,Q.acc2,Q.acc)return b end
+local function mkSec(p,y,tx)return mkLab(p,8,y,-16,14,tx,9,Q.sub)end
+-- switch row: name on the left, state text and switch on the right
+local TG=setmetatable({},wm)
+local function mkTog(p,y,tx)
+local b=mkBtn(p,y,"")
+local l=mkLab(b,11,0,-50,32,tx,11)
+local v=mkLab(b,0,0,-46,32,"",9,Q.sub,Enum.TextXAlignment.Right)
+v.TextTruncate=Enum.TextTruncate.AtEnd
+local s=rad(new("Frame",b,{Size=u2(0,30,0,16),Position=u2(1,-39,.5,-8),BackgroundColor3=Q.off,BorderSizePixel=0}))
+local k=rad(new("Frame",s,{Size=u2(0,12,0,12),Position=u2(0,2,.5,-6),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0}))
+TG[b]={l=l,v=v,s=s,k=k}
+return b
+end
+local function setB(b,on,tx,st,col)
+local g=b and TG[b]
+if not g then return end
+g.l.Text=tx
+local w=st and math.min(#tx*6.6+14,130)or 0
+g.v.Position,g.v.Size=u2(0,w,0,0),u2(1,-46-w,1,0)
+g.v.Text,g.v.TextColor3=st or"",col or Q.sub
+tw(g.s,.15,{BackgroundColor3=on and(col or Q.on)or Q.off})
+tw(g.k,.15,{Position=on and u2(1,-14,.5,-6)or u2(0,2,.5,-6)})
+end
+local function mkIn(p,y,tx,v,x,w)
+local r=mkBtn(p,y,"")r.AutoButtonColor=false
+if x then r.Position,r.Size=u2(x,x==0 and 4 or 1,0,y),u2(w,-9,0,32)end
+mkLab(r,11,0,-60,32,tx,11,Q.sub)
+return rad(new("TextBox",r,{Size=u2(0,x and 46 or 62,0,22),Position=u2(1,x and -51 or -68,.5,-11),BackgroundColor3=Q.dim,TextColor3=c3(190,170,255),Font=GB,TextSize=11,Text=tostring(v),ClearTextOnFocus=false,BorderSizePixel=0}),6)
+end
+local function mkScr(p,h,vis,y0,ph)return new("ScrollingFrame",p,{Size=u2(1,-8,1,-(ph or 82)),Position=u2(0,6,0,y0 or 78),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=Q.acc,CanvasSize=u2(0,0,0,h),ScrollingDirection=Enum.ScrollingDirection.Y,Active=true,Visible=vis})end
+local function savedUI(b,i,on)b.Text=(on and"Saved "or"Save ")..i b.BackgroundColor3,b.TextColor3=on and Q.sv or Q.row,on and c3(130,240,195)or Q.sub end
+local function mkTPRows(sc,y0,n,cfT,dsT)
+local out={}
+for i=1,n do
+local y=y0+(i-1)*34
+local s,g=mkBtn(sc,y,""),mkBtn(sc,y,"TP "..i,c3(58,46,108))
+s.Size,g.Size,g.Position=u2(.38,-6,0,30),u2(.34,-6,0,30),u2(.38,2,0,y)
+savedUI(s,i,cfT[i]~=nil)
+out[i]={s=s,g=g,d=rad(new("TextBox",sc,{Size=u2(.28,-12,0,30),Position=u2(.72,0,0,y),BackgroundColor3=Q.dim,TextColor3=c3(190,170,255),PlaceholderColor3=c3(98,94,126),Font=GB,TextSize=10,Text=dsT[i]and tostring(dsT[i])or"",PlaceholderText="delay",ClearTextOnFocus=false,BorderSizePixel=0}),8)}
+end
+return out
+end
+-- window with title bar
+local function mkWin(sg,w,h,pos,title,vis)
+local f=rad(new("Frame",sg,{Size=u2(0,w,0,h),Position=pos,BackgroundColor3=Q.bg,BorderSizePixel=0,Active=true,Visible=vis}),12)
+grad(line(f,Color3.new(1,1,1),1.4),Q.acc,c3(52,48,84),60)
+local hd=new("Frame",f,{Size=u2(1,0,0,40),BackgroundTransparency=1,Active=true})
+grad(rad(new("Frame",hd,{Size=u2(0,3,0,20),Position=u2(0,10,0,10),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0})),Q.acc,Q.acc2,90)
+mkLab(hd,20,6,120,16,title,13)
+mkLab(hd,20,21,120,11,"By Hi",9,Q.sub).Font=GM
+new("Frame",f,{Size=u2(1,-20,0,1),Position=u2(0,10,0,40),BackgroundColor3=Q.line,BackgroundTransparency=.4,BorderSizePixel=0})
+return f,hd
+end
+local function mkTop(hd,x,w,tx,bg)return rad(new("TextButton",hd,{Size=u2(0,w,0,24),Position=u2(1,x,0,8),BackgroundColor3=bg or Q.row,TextColor3=Q.tx,Font=GB,TextSize=10,Text=tx,Active=true,BorderSizePixel=0}),7)end
+local function pickB(b,on)b.BackgroundColor3,b.TextColor3=on and Q.acc or Q.row,on and Color3.new(1,1,1)or Q.sub end
+local function refList(f)if not UI or not UI.pL or not UI.mf or not UI.mSc then return end if not f and(not UI.mf.Visible or not UI.mSc.Visible)then return end if not S.sync or not S.sync.Stacks then return end local ns,sn={},{}for k in pairs(S.sync.Stacks)do local n=pNm(k)if not sn[n]then sn[n]=true table.insert(ns,n)end end table.sort(ns)local ky=table.concat(ns,"\0")if not f and ky==S.lK then return end S.lK=ky for _,c in ipairs(UI.pL:GetChildren())do if c:IsA("TextButton")then c:Destroy()end end local y=2 for _,n in ipairs(ns)do local b=new("TextButton",UI.pL,{Size=u2(1,-10,0,24),Position=u2(0,4,0,y),Font=GB,TextSize=10,TextXAlignment=Enum.TextXAlignment.Left,Text=n,BorderSizePixel=0})rad(b,6)new("UIPadding",b,{PaddingLeft=UDim.new(0,9)})
+local d=mkLab(b,0,0,-8,24,"DELETE",8,Color3.new(1,1,1),Enum.TextXAlignment.Right)
+local function show()b.BackgroundColor3,b.TextColor3=S.sel[n]and Q.red or Q.row,S.sel[n]and Color3.new(1,1,1)or Q.sub d.Visible=S.sel[n]==true end
+show()b.MouseButton1Click:Connect(function()S.sel[n]=not S.sel[n]show()end)y+=27 end UI.pL.CanvasSize=u2(0,0,0,y+4)end
+local function qRef()if S.rQ then return end S.rQ=true task.delay(.25,function()S.rQ=false refList()end)end
+local hideN=0
+local function hideUI(on)
+hideN=math.max(hideN+(on and 1 or -1),0)
+if UI and UI.sg then UI.sg.Enabled=hideN==0 end
+end
+local function btnAt(x,y)
+local ok,l=pcall(function()return lp:FindFirstChildOfClass("PlayerGui"):GetGuiObjectsAtPosition(x,y)end)
+if not ok or type(l)~="table"then return end
+for _,o in ipairs(l)do if o:IsA("GuiButton")then return o end end
+end
+local function clickPos(x,y)
+if not(x and y)or x<=0 or y<=0 then return end
+hideUI(true)
+pcall(function()
+task.wait(0.2)
+local b,hit,cn=btnAt(x,y),false,{}
+if b then for _,n in ipairs({"Activated","MouseButton1Click","MouseButton1Down"})do cn[#cn+1]=b[n]:Connect(function()hit=true end)end end
+local sent=pcall(function()
+local vim=game:GetService("VirtualInputManager")
+local g=game:GetService("GuiService"):GetGuiInset()
+vim:SendMouseButtonEvent(x+g.X,y+g.Y,0,true,game,1)
+task.wait(0.08)
+vim:SendMouseButtonEvent(x+g.X,y+g.Y,0,false,game,1)
+end)
+task.wait(0.3)
+for _,c in ipairs(cn)do c:Disconnect()end
+if b and not hit then
+if firesignal then
+local sg=b.MouseButton1Click
+if getconnections then for _,n in ipairs({"MouseButton1Click","Activated","MouseButton1Down"})do if#getconnections(b[n])>0 then sg=b[n]break end end end
+firesignal(sg)
+end
+elseif not sent then
+V:CaptureController()
+V:ClickButton1(Vector2.new(x,y))
+end
+end)
+hideUI(false)
+end
+local function mkGui()
+local gp=lp:FindFirstChildOfClass("PlayerGui")or lp:WaitForChild("PlayerGui",10)if not gp then return end
+local o=gp:FindFirstChild("UnifiedControlUI")if o then o:Destroy()end
+local sg=new("ScreenGui",gp,{Name="UnifiedControlUI",ResetOnSpawn=false,IgnoreGuiInset=true,DisplayOrder=9999})
+-- round icon that opens and closes the menu
+local tc=rad(new("TextButton",sg,{Name="MenuToggleBtn",Size=u2(0,48,0,48),Position=u2(1,-282,.5,-110),BackgroundColor3=Q.bg,Text="",BorderSizePixel=0,Active=true}))
+local ring=line(tc,Color3.new(1,1,1),3)
+grad(ring,c3(178,120,255),c3(70,150,255),50)
+local disc=rad(new("Frame",tc,{Size=u2(1,-8,1,-8),Position=u2(0,4,0,4),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0}))
+grad(disc,c3(66,44,130),c3(26,24,48),60)
+local hi=new("TextLabel",disc,{Size=u2(1,0,1,0),BackgroundTransparency=1,Text="Hi",TextSize=21,Font=Enum.Font.GothamBlack,TextColor3=Color3.new(1,1,1)})
+grad(hi,Color3.new(1,1,1),c3(196,170,255),90)
+local dot=rad(new("Frame",tc,{Size=u2(0,12,0,12),Position=u2(1,-12,1,-12),BackgroundColor3=Q.on,BorderSizePixel=0,Visible=false}))
+line(dot,Q.bg,2)
+-- main menu
+local mf,hd=mkWin(sg,216,276,u2(1,-224,.5,-118),"Control Menu",true)
+local sc=new("UIScale",mf,{Scale=1})
+drag(mf,hd)
+local dgB,mmB=mkTop(hd,-92,56,"Dungeon",c3(58,46,108)),mkTop(hd,-32,24,"🔊")
+local tb=rad(new("Frame",mf,{Size=u2(1,-16,0,28),Position=u2(0,8,0,46),BackgroundColor3=Q.dim,BorderSizePixel=0}),9)
+local function mkTab(i,tx)local b=mkBtn(tb,2,tx)b.Size,b.Position=u2(.5,-3,1,-4),u2((i-1)*.5,i==1 and 2 or 1,0,2)pickB(b,i==1)return b end
+local mt,tt=mkTab(1,"Main"),mkTab(2,"Farm")
+local mSc=mkScr(mf,330,true)
+local asB,coB=mkTog(mSc,2,"Auto Start"),mkTog(mSc,38,"Cool Mode")
+mkSec(mSc,76,"SHADOWS")
+local fB,dB=mkTog(mSc,94,"Auto Fuse All"),mkTog(mSc,130,"Auto Delete Selected")
+local pL=rad(new("ScrollingFrame",mSc,{Size=u2(1,-12,0,156),Position=u2(0,4,0,168),BackgroundColor3=Q.dim,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=Q.acc}),8)
+local tpSc=mkScr(mf,484,false)
+mkSec(tpSc,2,"BOSS")
+local bsB,rlB=mkTog(tpSc,20,"Auto Boss"),mkTog(tpSc,56,"Relics")
+local s1B,s2B=mkBtn(tpSc,92,"Slot 2 Farm"),mkBtn(tpSc,92,"Slot 3 Farm")
+s1B.Size,s2B.Size,s2B.Position=u2(.5,-8,0,30),u2(.5,-8,0,30),u2(.5,0,0,92)
+local edB=mkAct(tpSc,126,"Edit Slots")
+local hpB=mkIn(tpSc,162,"Slot 4 at boss HP %",S.hp)
+mkSec(tpSc,204,"AUTO FARM")
+local tpAB=mkTog(tpSc,222,"Auto TP 1->2")
+local tpDB=mkIn(tpSc,258,"TP Delay (s)",S.tpD)
+local tpSB=mkTPRows(tpSc,294,2,S.tpC,S.tpDs)
+mkSec(tpSc,368,"PLAYER")
+local atB,ncB=mkTog(tpSc,386,"Anti TP"),mkTog(tpSc,422,"No Clip")
+tpSc.CanvasSize=u2(0,0,0,460)
+-- dungeon menu
+local df,dh=mkWin(sg,216,276,u2(0,4,.5,-118),"Dungeon",false)
+new("UIScale",df,{Scale=.6})
+drag(df,dh)
+local dx=mkTop(dh,-32,24,"X",Q.red)
+local dgSc=mkScr(df,860,true,46,50)
+local aeB=mkTog(dgSc,2,"Auto Execute")
+mkSec(dgSc,40,"TELEPORT")
+local dgAB=mkTog(dgSc,58,"Auto TP 1->10")
+local dgDB=mkIn(dgSc,94,"TP Delay (s)",S.dgD)
+local dgSB=mkTPRows(dgSc,130,10,S.dgC,S.dgDs)
+mkSec(dgSc,476,"CLICKER 1")
+local c1eB=mkTog(dgSc,494,"Clicker1")
+local c1xB,c1yB=mkIn(dgSc,530,"X",S.c1x,0,.5),mkIn(dgSc,530,"Y",S.c1y,.5,.5)
+local c1pB=mkAct(dgSc,566,"Pick C1 Pos")
+mkSec(dgSc,608,"CLICKER 2")
+local c2eB=mkTog(dgSc,626,"Clicker2")
+local c2xB,c2yB=mkIn(dgSc,662,"X",S.c2x,0,.5),mkIn(dgSc,662,"Y",S.c2y,.5,.5)
+local c2pB=mkAct(dgSc,698,"Pick C2 Pos")
+mkSec(dgSc,740,"PLAYER")
+local dgAT,dgNC=mkTog(dgSc,758,"Anti TP"),mkTog(dgSc,794,"No Clip")
+dgSc.CanvasSize=u2(0,0,0,832)
+local function sw(t)mSc.Visible,tpSc.Visible=t==1,t==2 pickB(mt,t==1)pickB(tt,t==2)end
+mt.MouseButton1Click:Connect(function()sw(1)refList()end)
+tt.MouseButton1Click:Connect(function()sw(2)end)
+drag(tc,tc,function()
+mf.Visible=not mf.Visible
+ring.Thickness=mf.Visible and 3 or 2
+if mf.Visible then sc.Scale=.92 tw(sc,.12,{Scale=1})if mSc.Visible then refList()end end
+end)
+dgB.MouseButton1Click:Connect(function()df.Visible=not df.Visible end)
+dx.MouseButton1Click:Connect(function()df.Visible=false end)
+return{hp=hpB,dot=dot,cool=coB,as=asB,sg=sg,mf=mf,mSc=mSc,df=df,boss=bsB,rl=rlB,s1=s1B,ed=edB,s2=s2B,nc=ncB,dgNC=dgNC,at=atB,dgAT=dgAT,mm=mmB,tpD=tpDB,tpA=tpAB,tpS=tpSB,dgD=dgDB,dgA=dgAB,dgS=dgSB,fB=fB,dB=dB,pL=pL,ae=aeB,c1x=c1xB,c1y=c1yB,c1e=c1eB,c1p=c1pB,c2x=c2xB,c2y=c2yB,c2e=c2eB,c2p=c2pB}
+end
+local function setP(b1,b2,on,tx)setB(b1,on,tx)setB(b2,on,tx)end
+local function setMM(on)if UI and UI.mm then UI.mm.Text,UI.mm.BackgroundColor3=on and"🔇"or"🔊",on and Q.acc or Q.row end end
+local function cacheNC()S.ncP,S.ncO={},{}local c=chr()if not c then return end for _,p in ipairs(c:GetDescendants())do if p:IsA("BasePart")then table.insert(S.ncP,p)end end end
+local function stopNC()S.nc=false if C.nc then C.nc:Disconnect()C.nc=nil end if C.ncA then C.ncA:Disconnect()C.ncA=nil end for _,p in ipairs(S.ncP)do if p and p.Parent and S.ncO[p]then p.CanCollide=true end end S.ncP,S.ncO={},{}setP(UI and UI.nc,UI and UI.dgNC,false,"No Clip")end
+local function startNC()S.nc=true setP(UI and UI.nc,UI and UI.dgNC,true,"No Clip")cacheNC()if C.nc then C.nc:Disconnect()end if C.ncA then C.ncA:Disconnect()end local c=chr()if c then C.ncA=c.DescendantAdded:Connect(function(p)if S.nc and p:IsA("BasePart")then table.insert(S.ncP,p)end end)end C.nc=R.Stepped:Connect(function()if not S.nc then return end for i=#S.ncP,1,-1 do local p=S.ncP[i]if p and p.Parent then if p.CanCollide then S.ncO[p]=true p.CanCollide=false end else if p then S.ncO[p]=nil end table.remove(S.ncP,i)end end end)end
+local function bossSet(on)
+local w=getgenv and getgenv()or _G
+if on and not w.AutoBoss then return end
+if on or S.boss then pcall(w.AutoBoss,on)end
+S.boss=on
+setB(UI and UI.boss,on,"Auto Boss")
+end
+local bp=nil
+local function fill(k,...)for _,t in ipairs({...})do for _=1,t[3]do table.insert(S.sets[k],{n=t[1],t=t[2]})end end end
+fill(1,{"valkyriewing","Valkyrie Wing",4},{"crimsonchalice","Crimson Chalice",1})
+fill(2,{"crimsonbannershard","Crimson Banner Shard",5})
+fill(3,{"bifrostshard","Bifrost Shard",5})
+fill(4,{"crimsonchalice","Crimson Chalice",1},{"bifrostshard","Bifrost Shard",4})
+local function countIn(k,n)local c=0 for _,i in ipairs(S.sets[k])do if i.n==n then c=c+1 end end return c end
+local function relicUI(st)
+if not UI then return end
+setB(UI.rl,S.rl,"Relics",S.rl and st or nil,S.rl and st and Q.warn or nil)
+pickB(UI.s1,S.rs==1)pickB(UI.s2,S.rs==2)
+end
+local function relicUse(k,force)
+if not S.rl then return end
+if#S.sets[k]==0 then relicUI("slot "..k.." empty")return end
+local goal,known,seen={},{},{}
+for _,i in ipairs(S.sets[k])do if not seen[i.n]then seen[i.n]=true goal[#goal+1]={i.n,countIn(k,i.n)}end end
+seen={}
+for _,l in ipairs({S.sets[1],S.sets[2],S.sets[3],S.sets[4],S.bag})do for _,i in ipairs(l)do if not seen[i.n]then seen[i.n]=true known[#known+1]=i.n end end end
+local w=getgenv and getgenv()or _G
+if w.RelicSet then w.RelicSet(goal,known,function(e)relicUI(e)end,force)end
+end
+local function markP()
+if not bp or not UI then return end
+for _,t in ipairs({{"tp",UI.tpA,"Auto TP 1->2"},{"dg",UI.dgA,"Auto TP 1->10"},{"at",UI.at,"Anti TP"},{"at",UI.dgAT,"Anti TP"}})do
+if bp[t[1]]then setB(t[2],true,t[3],"PAUSED",Q.warn)else setB(t[2],false,t[3])end
+end
+end
+local function flipP(k,on)
+if on==nil then on=not bp[k]end
+bp[k]=on
+if on and k=="tp"then bp.dg=false elseif on and k=="dg"then bp.tp=false end
+markP()
+end
+local function mkEdit()
+local w,h=mkWin(UI.sg,216,322,u2(1,-448,.5,-160),"Relic Slots",false)
+drag(w,h)
+local x=mkTop(h,-32,24,"X",Q.red)
+local cur,dirty,tabs,rows=1,{},{},{}
+for i,n in ipairs({{"1 Boss",0,46},{"2 Farm",0,72},{"3 Farm",.5,72},{"4 Boss under 40%",.5,46}})do
+local b=mkBtn(w,n[3],n[1])
+b.Size,b.Position,b.TextSize=u2(.5,-10,0,23),u2(n[2],n[2]==0 and 8 or 2,0,n[3]),9
+tabs[i]=b
+end
+UI.hpTab=tabs[4]
+UI.hpTab.Text="4 Boss under "..S.hp.."%"
+for i=1,5 do
+local b=mkBtn(w,0,"",Q.dim)
+b.Size,b.Position,b.TextSize,b.TextXAlignment=u2(1,-16,0,19),u2(0,8,0,79+i*21),10,Enum.TextXAlignment.Left
+new("UIPadding",b,{PaddingLeft=UDim.new(0,9)})
+rows[i]={b,mkLab(b,0,0,-10,19,"remove",8,Q.sub,Enum.TextXAlignment.Right)}
+end
+local ld=mkAct(w,208,"Load my bag")
+ld.Size,ld.Position=u2(.62,-10,0,24),u2(0,8,0,208)
+local lg=mkBtn(w,208,"Copy log")
+lg.Size,lg.Position,lg.TextSize=u2(.38,-10,0,24),u2(.62,2,0,208),9
+lg.MouseButton1Click:Connect(function()
+local g=getgenv and getgenv()or _G
+local ok,q=pcall(function()return g.RelicLog()end)
+local cp=setclipboard or toclipboard
+lg.Text=ok and cp and pcall(cp,q)and"Copied"or"No copy"
+if ok and writefile then pcall(writefile,"UCUI_log.txt",q)end
+task.delay(2,function()lg.Text="Copy log"end)
+end)
+local sc=mkScr(w,0,true,237,243)
+local function draw()
+for i,b in ipairs(tabs)do pickB(b,i==cur)end
+for i,r in ipairs(rows)do
+local it=S.sets[cur][i]
+r[1].Text=i..".  "..(it and it.t or"empty")
+r[1].BackgroundColor3,r[1].TextColor3=it and c3(52,43,92)or Q.dim,it and Q.tx or Q.sub
+r[2].Visible=it~=nil
+end
+for _,c in ipairs(sc:GetChildren())do if c:IsA("TextButton")then c:Destroy()end end
+for i,it in ipairs(S.bag)do
+local ok=countIn(cur,it.n)<it.c and#S.sets[cur]<5
+local b=mkBtn(sc,(i-1)*27,it.t,ok and Q.row or Q.dim)
+b.Size,b.Position,b.TextSize,b.TextXAlignment,b.TextColor3=u2(1,-8,0,24),u2(0,2,0,(i-1)*27),9,Enum.TextXAlignment.Left,ok and Q.tx or c3(104,100,130)
+new("UIPadding",b,{PaddingLeft=UDim.new(0,9)})
+mkLab(b,0,0,-8,24,"x"..it.c.."  "..it.s,8,ok and c3(190,170,255)or c3(104,100,130),Enum.TextXAlignment.Right)
+b.MouseButton1Click:Connect(function()
+if#S.sets[cur]>=5 or countIn(cur,it.n)>=it.c then return end
+table.insert(S.sets[cur],{n=it.n,t=it.t})dirty[cur]=true saveCfg()draw()
+end)
+end
+sc.CanvasSize=u2(0,0,0,#S.bag*27+4)
+end
+for i,b in ipairs(tabs)do b.MouseButton1Click:Connect(function()cur=i draw()end)end
+for i,r in ipairs(rows)do r[1].MouseButton1Click:Connect(function()if S.sets[cur][i]then table.remove(S.sets[cur],i)dirty[cur]=true saveCfg()draw()end end)end
+local function load()
+local g=getgenv and getgenv()or _G
+if not g.RelicScan then return end
+ld.Text="Loading..."
+g.RelicScan(function(l,e)
+if l then S.bag=l saveCfg()ld.Text="Load my bag"else ld.Text=tostring(e)end
+draw()
+end)
+end
+ld.MouseButton1Click:Connect(load)
+local function shut()
+w.Visible=false
+local k=bp and(bp.low and 4 or 1)or S.rs+1
+if dirty[k]and(not bp or bp.rel)then relicUse(k,true)end
+dirty={}
+end
+x.MouseButton1Click:Connect(shut)
+UI.ed.MouseButton1Click:Connect(function()if w.Visible then shut()return end w.Visible=true draw()if#S.bag==0 then load()end end)
+end
+local function stopAT()S.at=false for _,n in ipairs({"at","atM","atR"})do if C[n]then C[n]:Disconnect()C[n]=nil end end setP(UI and UI.at,UI and UI.dgAT,false,"Anti TP")end
+local function startAT()if bp then flipP("at",true)return end S.at=true setP(UI and UI.at,UI and UI.dgAT,true,"Anti TP")local r=rt()S.lCF=r and r.CFrame if C.at then C.at:Disconnect()end local cw
+local function chk()
+if not S.at then return end
+local x=rt()
+if not x then return end
+if S.lCF and(x.Position-S.lCF.Position).Magnitude>45 then
+x.AssemblyLinearVelocity,x.CFrame=Vector3.zero,S.lCF
+return
+end
+S.lCF=x.CFrame
+end
+C.at=R.Heartbeat:Connect(function()
+chk()
+local x=rt()
+if x~=cw then
+cw=x
+if C.atM then C.atM:Disconnect()C.atM=nil end
+if x then C.atM=x:GetPropertyChangedSignal("CFrame"):Connect(chk)end
+end
+end)
+if C.atR then C.atR:Disconnect()end
+C.atR=R.RenderStepped:Connect(chk)
+end
+local function alObj(o)if not o or not o.Parent then return end local sv=S.alS.o if o:IsA("ParticleEmitter")or o:IsA("Trail")or o:IsA("Smoke")or o:IsA("Fire")or o:IsA("Sparkles")or o:IsA("Beam")or o:IsA("PostEffect")or o:IsA("BlurEffect")or o:IsA("SunRaysEffect")or o:IsA("ColorCorrectionEffect")or o:IsA("BloomEffect")or o:IsA("DepthOfFieldEffect")then if not sv[o]then sv[o]={Enabled=o.Enabled}end pcall(function()o.Enabled=false end)elseif o:IsA("Explosion")then if not sv[o]then sv[o]={Visible=o.Visible}end pcall(function()o.Visible=false end)elseif o:IsA("Decal")or o:IsA("Texture")then if not sv[o]then sv[o]={Transparency=o.Transparency}end pcall(function()o.Transparency=1 end)elseif o:IsA("MeshPart")then if not sv[o]then sv[o]={Material=o.Material,Reflectance=o.Reflectance,CastShadow=o.CastShadow,TextureID=o.TextureID}end pcall(function()o.Material,o.Reflectance,o.CastShadow,o.TextureID=Enum.Material.SmoothPlastic,0,false,""end)elseif o:IsA("BasePart")and not o:IsA("Terrain")then if not sv[o]then sv[o]={Material=o.Material,Reflectance=o.Reflectance,CastShadow=o.CastShadow}end pcall(function()o.Material,o.Reflectance,o.CastShadow=Enum.Material.SmoothPlastic,0,false end)end end
+local function stopAL()S.al=false if C.al then C.al:Disconnect()C.al=nil end pcall(function()if S.alS.q~=nil then settings().Rendering.QualityLevel=S.alS.q end end)for k,v in pairs(S.alS.l)do pcall(function()L[k]=v end)end local tr=workspace:FindFirstChildOfClass("Terrain")if tr then for k,v in pairs(S.alS.t)do pcall(function()tr[k]=v end)end end for o,pr in pairs(S.alS.o)do if o and o.Parent then for k,v in pairs(pr)do pcall(function()o[k]=v end)end end end S.alS={l={},t={},q=nil,o=setmetatable({},wm)}end
+local AC={}
+for _,n in ipairs({"ParticleEmitter","Trail","Smoke","Fire","Sparkles","Beam","BlurEffect","SunRaysEffect","ColorCorrectionEffect","BloomEffect","DepthOfFieldEffect","Explosion","Decal","Texture","MeshPart","Part","WedgePart","CornerWedgePart","TrussPart","UnionOperation","Seat","SpawnLocation"})do AC[n]=true end
+local function startAL()if S.al then return end S.al=true pcall(function()S.alS.q=settings().Rendering.QualityLevel settings().Rendering.QualityLevel=Enum.QualityLevel.Level01 end)S.alS.l={GlobalShadows=L.GlobalShadows,FogEnd=L.FogEnd,Brightness=L.Brightness,EnvironmentDiffuseScale=L.EnvironmentDiffuseScale,EnvironmentSpecularScale=L.EnvironmentSpecularScale}pcall(function()L.GlobalShadows,L.FogEnd,L.EnvironmentDiffuseScale,L.EnvironmentSpecularScale=false,9e9,0,0 end)local tr=workspace:FindFirstChildOfClass("Terrain")if tr then S.alS.t={WaterWaveSize=tr.WaterWaveSize,WaterWaveSpeed=tr.WaterWaveSpeed,WaterReflectance=tr.WaterReflectance,WaterTransparency=tr.WaterTransparency}pcall(function()tr.WaterWaveSize,tr.WaterWaveSpeed,tr.WaterReflectance,tr.WaterTransparency=0,0,0,0 end)end if C.al then C.al:Disconnect()end C.al=workspace.DescendantAdded:Connect(function(d)if S.al and AC[d.ClassName]then task.defer(function()if S.al then alObj(d)end end)end end)local st=S.alS task.spawn(function()for _,rtO in ipairs({L,workspace})do for n,d in ipairs(rtO:GetDescendants())do if not S.al or S.alS~=st then return end if AC[d.ClassName]then alObj(d)end if n%400==0 then task.wait()end end end end)end
+-- 0 off, 1 light graphics + 30 FPS, 2 the same + 15 FPS + no 3D drawing
+local function setCool(n)
+S.cool=n
+if n>0 then startAL()else stopAL()end
+if setfpscap then pcall(setfpscap,({[0]=60,30,15})[n])end
+pcall(function()R:Set3dRenderingEnabled(n<2)end)
+setB(UI and UI.cool,n>0,"Cool Mode",n==2 and"AFK"or nil,n==2 and Q.acc or nil)
+end
+local function muteSnd(s)if not s or not s:IsA("Sound")then return end local c=chr()if c and s:IsDescendantOf(c)then return end if S.mmS[s]==nil then S.mmS[s]=s.Volume end pcall(function()s.Volume=0 end)end
+local function stopMM()S.mm=false if C.mmW then C.mmW:Disconnect()C.mmW=nil end if C.mmS then C.mmS:Disconnect()C.mmS=nil end for s,v in pairs(S.mmS)do if s and s.Parent then pcall(function()s.Volume=v end)end end S.mmS=setmetatable({},wm)setMM(false)end
+local function startMM()if S.mm then return end S.mm=true setMM(true)for _,d in ipairs(workspace:GetDescendants())do muteSnd(d)end for _,d in ipairs(SS:GetDescendants())do muteSnd(d)end if C.mmW then C.mmW:Disconnect()end if C.mmS then C.mmS:Disconnect()end C.mmW=workspace.DescendantAdded:Connect(function(d)if S.mm and d:IsA("Sound")then task.defer(function()if S.mm then muteSnd(d)end end)end end)C.mmS=SS.DescendantAdded:Connect(function(d)if S.mm and d:IsA("Sound")then task.defer(function()if S.mm then muteSnd(d)end end)end end)end
+local function saveCF(t,i,b)local r=rt()if not r then return end t[i]=r.CFrame saveCfg()if b then savedUI(b,i,true)b.BackgroundColor3=Q.on tw(b,.5,{BackgroundColor3=Q.sv})end end
+local function hasAny(t,n)for i=1,n do if t[i]then return true end end end
+local function tpCF(c)local r=rt()if not c or not r then return end pcall(function()S.lCF=c r.AssemblyLinearVelocity,r.CFrame=Vector3.zero,c end)end
+local function stopTpL()S.tpL=false setB(UI and UI.tpA,false,"Auto TP 1->2")end
+local function stopDgL()S.dgL=false setB(UI and UI.dgA,false,"Auto TP 1->10")end
+local function startTpL()
+if S.tpL or not hasAny(S.tpC,2)then return end
+if bp then flipP("tp",true)return end
+stopDgL()S.tpL=true setB(UI and UI.tpA,true,"Auto TP 1->2")
+task.spawn(function()
+while S.tpL do
+if not hasAny(S.tpC,2)then stopTpL()break end
+for i=1,2 do
+if not S.tpL then break end
+if S.tpC[i]then tpCF(S.tpC[i])local w,e=S.tpDs[i]or S.tpD,0 while S.tpL and e<w do e+=task.wait(.1)end end
+end
+task.wait(.05)
+end
+end)
+end
+local function startDgL()
+if S.dgL or not hasAny(S.dgC,10)then return end
+if bp then flipP("dg",true)return end
+stopTpL()S.dgL=true setB(UI and UI.dgA,true,"Auto TP 1->10")
+task.spawn(function()
+for i=1,10 do
+if not S.dgL then break end
+if S.dgC[i]then tpCF(S.dgC[i])local w,e=S.dgDs[i]or S.dgD,0 while S.dgL and e<w do e+=task.wait(.1)end end
+end
+if S.dgL then
+stopDgL()
+task.wait(7)
+if alive and S.c2en and not S.dgL and not bp then clickPos(S.c2x,S.c2y)end
+end
+end)
+end
+local function tryAuto()
+if autoDone or not S.autoExec then return end
+autoDone=true
+task.spawn(function()
+while alive and not rt()do task.wait(.2)end
+task.wait(1)
+if not alive or not S.autoExec then return end
+if UI and UI.df then UI.df.Visible=true end
+startAT()startDgL()
+task.wait(2)
+if alive and S.c1en then clickPos(S.c1x,S.c1y)end
+end)
+end
+local function bossPause()
+bp={tp=S.tpL,dg=S.dgL,at=S.at}
+stopTpL()stopDgL()stopAT()
+markP()
+end
+local function bossResume()
+local b=bp
+bp=nil
+stopTpL()stopDgL()stopAT()
+if b.rel then relicUse(S.rs+1)end
+if b.at then startAT()end
+if b.tp then startTpL()elseif b.dg then startDgL()end
+end
+local function bindTP(btns,n,cfT,dsT,stopFn)for i=1,n do btns[i].s.MouseButton1Click:Connect(function()saveCF(cfT,i,btns[i].s)end)btns[i].g.MouseButton1Click:Connect(function()if bp then return end stopFn()tpCF(cfT[i])end)btns[i].d.FocusLost:Connect(function()local tx=btns[i].d.Text if tx==""then dsT[i]=nil saveCfg()return end local num=tonumber(tx)if num and num>=0 then dsT[i]=num saveCfg()else btns[i].d.Text=dsT[i]and tostring(dsT[i])or""end end)end end
+local function bind()
+if not UI then return end
+if S.cool>0 then setCool(S.cool)end
+UI.cool.MouseButton1Click:Connect(function()setCool((S.cool+1)%3)saveCfg()end)
+relicUI()
+UI.rl.MouseButton1Click:Connect(function()S.rl=not S.rl relicUI()saveCfg()if not bp then relicUse(S.rs+1,true)end end)
+for i,b in ipairs({UI.s1,UI.s2})do b.MouseButton1Click:Connect(function()S.rs=i relicUI()saveCfg()if not bp then relicUse(i+1,true)end end)end
+mkEdit()
+UI.boss.MouseButton1Click:Connect(function()if S.boss then bossSet(false)else bossSet(true)end end)
+local function tgNC()if S.nc then stopNC()else startNC()end end
+local function tgAT()if bp then flipP("at")elseif S.at then stopAT()else startAT()end end
+UI.nc.MouseButton1Click:Connect(tgNC)UI.dgNC.MouseButton1Click:Connect(tgNC)
+UI.at.MouseButton1Click:Connect(tgAT)UI.dgAT.MouseButton1Click:Connect(tgAT)
+UI.mm.MouseButton1Click:Connect(function()if S.mm then stopMM()else startMM()end end)
+UI.hp.FocusLost:Connect(function()
+local n=tonumber(string.match(UI.hp.Text,"%d+%.?%d*")or"")
+if n then S.hp=math.clamp(math.floor(n+.5),1,99)saveCfg()end
+UI.hp.Text=tostring(S.hp)
+if UI.hpTab then UI.hpTab.Text="4 Boss under "..S.hp.."%"end
+end)
+UI.tpD.FocusLost:Connect(function()local n=tonumber(UI.tpD.Text)if n and n>=0 then S.tpD=n saveCfg()else UI.tpD.Text=tostring(S.tpD)end end)
+UI.dgD.FocusLost:Connect(function()local n=tonumber(UI.dgD.Text)if n and n>=0 then S.dgD=n saveCfg()else UI.dgD.Text=tostring(S.dgD)end end)
+UI.tpA.MouseButton1Click:Connect(function()if bp and bp.tp then flipP("tp",false)elseif S.tpL then stopTpL()else startTpL()end end)
+UI.dgA.MouseButton1Click:Connect(function()if bp and bp.dg then flipP("dg",false)elseif S.dgL then stopDgL()else startDgL()end end)
+bindTP(UI.tpS,2,S.tpC,S.tpDs,stopTpL)bindTP(UI.dgS,10,S.dgC,S.dgDs,stopDgL)
+UI.fB.MouseButton1Click:Connect(function()S.fuse=not S.fuse setB(UI.fB,S.fuse,"Auto Fuse All")end)
+UI.dB.MouseButton1Click:Connect(function()S.del=not S.del setB(UI.dB,S.del,"Auto Delete Selected")if S.del then doDel()end end)
+UI.ae.MouseButton1Click:Connect(function()S.autoExec=not S.autoExec setB(UI.ae,S.autoExec,"Auto Execute")saveCfg()end)
+UI.c1x.FocusLost:Connect(function()local n=tonumber(UI.c1x.Text)if n and n>=0 then S.c1x=n saveCfg()else UI.c1x.Text=tostring(S.c1x)end end)
+UI.c1y.FocusLost:Connect(function()local n=tonumber(UI.c1y.Text)if n and n>=0 then S.c1y=n saveCfg()else UI.c1y.Text=tostring(S.c1y)end end)
+UI.c1e.MouseButton1Click:Connect(function()S.c1en=not S.c1en setB(UI.c1e,S.c1en,"Clicker1")saveCfg()end)
+UI.c1p.MouseButton1Click:Connect(function()if pickTarget then return end pickTarget="c1"hideUI(true)task.delay(8,function()if pickTarget=="c1"then pickTarget=nil hideUI(false)if UI and UI.c1p then UI.c1p.Text="Pick C1 Pos"end end end)end)
+UI.c2x.FocusLost:Connect(function()local n=tonumber(UI.c2x.Text)if n and n>=0 then S.c2x=n saveCfg()else UI.c2x.Text=tostring(S.c2x)end end)
+UI.c2y.FocusLost:Connect(function()local n=tonumber(UI.c2y.Text)if n and n>=0 then S.c2y=n saveCfg()else UI.c2y.Text=tostring(S.c2y)end end)
+UI.c2e.MouseButton1Click:Connect(function()S.c2en=not S.c2en setB(UI.c2e,S.c2en,"Clicker2")saveCfg()end)
+UI.c2p.MouseButton1Click:Connect(function()if pickTarget then return end pickTarget="c2"hideUI(true)task.delay(8,function()if pickTarget=="c2"then pickTarget=nil hideUI(false)if UI and UI.c2p then UI.c2p.Text="Pick C2 Pos"end end end)end)
+local aOn=true
+pcall(function()if isfile("UCUI_auto.txt")and readfile("UCUI_auto.txt")=="0"then aOn=false end end)
+setB(UI.as,aOn,"Auto Start")
+UI.as.MouseButton1Click:Connect(function()aOn=not aOn setB(UI.as,aOn,"Auto Start")pcall(function()writefile("UCUI_auto.txt",aOn and"1"or"0")end)end)
+setB(UI.ae,S.autoExec,"Auto Execute")
+setB(UI.c1e,S.c1en,"Clicker1")
+setB(UI.c2e,S.c2en,"Clicker2")
+K[#K+1]=U.InputBegan:Connect(function(input)
+if not pickTarget then return end
+if input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch then return end
+local x,y=math.floor(input.Position.X),math.floor(input.Position.Y)
+if pickTarget=="c1"then
+S.c1x,S.c1y,S.c1en=x,y,true
+setB(UI and UI.c1e,true,"Clicker1")
+if UI and UI.c1x then UI.c1x.Text=tostring(x)end
+if UI and UI.c1y then UI.c1y.Text=tostring(y)end
+if UI and UI.c1p then UI.c1p.Text="Pick C1 Pos"end
+elseif pickTarget=="c2"then
+S.c2x,S.c2y,S.c2en=x,y,true
+setB(UI and UI.c2e,true,"Clicker2")
+if UI and UI.c2x then UI.c2x.Text=tostring(x)end
+if UI and UI.c2y then UI.c2y.Text=tostring(y)end
+if UI and UI.c2p then UI.c2p.Text="Pick C2 Pos"end
+end
+pickTarget=nil
+hideUI(false)
+saveCfg()
+end)
+end
+K[#K+1]=SSy.OnClientEvent:Connect(function(d)if type(d)=="table"and d.Stacks then S.sync=d qRef()if S.del then task.defer(doDel)end end end)
+task.spawn(function()while alive do if S.fuse then pcall(function()SR:FireServer("FuseAll","All")end)end if S.del then doDel()end task.wait(1.5)end end)
+local G=getgenv and getgenv()or _G
+if G.UCUI_STOP then pcall(G.UCUI_STOP)end
+G.MenuHide=hideUI
+G.UCUI_STOP=function()
+alive=false
+if S.cool>0 then pcall(setCool,0)end
+pcall(function()G.AutoBossStop()end)
+S.fuse,S.del=false,false
+for _,c in ipairs(K)do pcall(function()c:Disconnect()end)end
+for _,f in ipairs({stopTpL,stopDgL,stopNC,stopAT,stopAL,stopMM})do pcall(f)end
+end
+--Auto boss | By Hi
+task.spawn(function()local W=(getgenv and getgenv())or _G if W.AutoBossStop then pcall(W.AutoBossStop)end local bh=game:GetService("Players")local bi=game:GetService("UserInputService")local bN=game:GetService("GuiService")local bO,D=pcall(function()return game:GetService("VirtualInputManager")end)if not bO then D=nil end local as=bh.LocalPlayer local T=as:WaitForChild("PlayerGui")local z={FightDistance=8,SkillDelay=.3,SkillRange=30,AriseDelay=.8,LeaveDelay=3,JoinDelay=6,TeleportOver=60,DodgeMargin=4,DodgeMax=70,WarnLife=8,}local aJ,aK=true,{}local aa,hot=false,false local ab={}local t,bj=nil,0 local ac,al,am,aL=nil,nil,-100,0 local at,au,P,aM,bk=false,false,false,0,0 local function U(Q,aN)local o=Q:Connect(aN)aK[#aK+1]=o return o end local function E(j)return string.lower(tostring(j or""))end local function L(j,H)for i,aO in ipairs(H)do if string.find(j,aO,1,true)then return true end end return false end local function M()local o=as.Character local b=o and o:FindFirstChild("HumanoidRootPart")local f=o and o:FindFirstChildOfClass("Humanoid")if b and f and f.Health>0 then return o,b,f end end local function V(k,d)local h=k-d return math.sqrt(h.X*h.X+h.Z*h.Z)end local function aP(a)if a.AbsoluteSize.X<4 or a.AbsoluteSize.Y<4 then return false end while a and a~=T do if a:IsA("GuiObject")and not a.Visible then return false end if a:IsA("LayerCollector")and not a.Enabled then return false end a=a.Parent end return a==T end local function aQ(q)return(string.gsub(E(q),"<.->",""))end local function ad(q)return(string.gsub(aQ(q),"[^%w]",""))end local function aR(d)local q=""if d:IsA("TextButton")then q=d.Text end for i,h in ipairs(d:GetDescendants())do if h:IsA("TextLabel")and aP(h)then q=q.." "..h.Text end end return aQ(q)end local function aS(d)for i,I in ipairs({"Activated","MouseButton1Click","MouseButton1Down"})do local S,Q=pcall(function()return d[I]end)if S and Q and getconnections then local bP,H=pcall(getconnections,Q)if bP and H and#H>0 then if firesignal then if pcall(firesignal,Q)then return true end end local bl=false for i,o in ipairs(H)do if pcall(function()o:Fire()end)then bl=true end end if bl then return true end end end end if D then local bm=bN:GetGuiInset()local bn=d.AbsolutePosition.X+d.AbsoluteSize.X/2+bm.X local A=d.AbsolutePosition.Y+d.AbsoluteSize.Y/2+bm.Y return(pcall(function()D:SendMouseButtonEvent(bn,A,0,true,game,0)task.wait(.03)D:SendMouseButtonEvent(bn,A,0,false,game,0)end))end return false end local ae,bo=nil,0 local function av(g,bp)if not ae and os.clock()-bo>2 or ae and(os.clock()-bo>30 or not ae[3].Parent)then bo=os.clock()local k=workspace:FindFirstChild("BossArena")ae=nil if k then local S,af,bq=pcall(function()return k:GetBoundingBox()end)if S and bq.X>40 then ae={af,bq,k}end end end if not ae then return nil end local w,j=ae[1]:PointToObjectSpace(g),ae[2]return math.abs(w.X)<=j.X/2+bp and math.abs(w.Z)<=j.Z/2+bp and math.abs(w.Y)<=j.Y/2+60 end local l={btn=nil,leave=false,countdown=false,name=nil}local aw,aT,br,bs=nil,false,0,0 local function ax(bQ)local p=os.clock()if not bQ and p-br<(hot and .25 or 1)then return l end br=p local an=aw if not(an and an.Parent)then if p-bs<(hot and 1 or 3)then return l end bs=p an=T end l.btn,l.leave,l.countdown=nil,false,false local bt,C,ag=false,nil,{}local me=an==T and T:FindFirstChild("UnifiedControlUI")for i,a in ipairs(an:GetDescendants())do if(a:IsA("TextLabel")or a:IsA("TextButton"))and a.Text~=""and not(me and a:IsDescendantOf(me))and aP(a)then local q=aQ(a.Text)local u=ad(q)if u=="clicktofight"then l.btn=a:IsA("GuiButton")and a or a:FindFirstAncestorWhichIsA("GuiButton")or a C=a elseif u=="leave"then l.leave=a:IsA("GuiButton")and a or a:FindFirstAncestorWhichIsA("GuiButton")or a ag.leave=a elseif L(q,{"fight starts in"})then l.countdown=true C=a elseif L(q,{"next boss"})then bt=true C=a elseif#u>=5 and not L(q,{"fight","players","boss"})and not string.find(q,"%d")then ag[#ag+1]={a,u}end end end if an==T then if C then aw=C:FindFirstAncestorWhichIsA("ScreenGui")end if l.leave and not(aw and ag.leave:IsDescendantOf(aw))then local i,b=M()if not(b and av(b.Position,20))then l.leave=false end end end C=C or(l.leave and ag.leave)if C then local J for i,w in ipairs(ag)do local h=C.AbsolutePosition.Y-w[1].AbsolutePosition.Y local bR=math.abs((C.AbsolutePosition.X+C.AbsoluteSize.X/2)-(w[1].AbsolutePosition.X+w[1].AbsoluteSize.X/2))if h>0 and h<120 and bR<60 and(not J or h<J)then J=h l.name=w[2]end end end if l.leave or l.countdown then aT=true elseif l.btn or bt then aT=false end return l end local function ay()local f=ax()if f.countdown then return false end local i,b=M()if not b then return false end local k=av(b.Position,20)if k~=nil then return k end return aT end local function bS(I)local bu=T:FindFirstChild("CombatHud")local d=bu and bu:FindFirstChild(I,true)if d and d:IsA("GuiObject")and aP(d)then return d end end local bT={"shadow","pet","decor","combatfx","shop","gate","board","door","portal","lobby"}local bU={"Owner","OwnerId","OwnerUserId","UserId"}local function bV(e)local f=e:FindFirstChildOfClass("Humanoid")if f then return f.Health,f.MaxHealth end for i,k in ipairs({"Health","HP","CurrentHealth"})do local x=e:GetAttribute(k)if type(x)=="number"then return x,e:GetAttribute("MaxHealth")or x end end end local function ah(e)return e:FindFirstChild("HumanoidRootPart")or e.PrimaryPart or e:FindFirstChildWhichIsA("BasePart",true)end local function bv(g)local k=av(g,10)if k~=nil then return k end local i,b=M()return b~=nil and V(g,b.Position)<300 end local function az(e)if not e or not e:IsDescendantOf(workspace)then return false end local b=ah(e)if not b or not bv(b.Position)then return false end local f=bV(e)return f==nil or f>0 end local function bw(k,d)return k and d and#k>=5 and#d>=5 and(string.find(k,d,1,true)or string.find(d,k,1,true))and true or false end local function bW(e)local aA=E(e.Parent and e.Parent:GetFullName())if L(aA,bT)then return 0 end for i,k in ipairs(bU)do if e:GetAttribute(k)~=nil then return 0 end end if bw(ad(e.Name),l.name)then return 3 end if l.name then for i,h in ipairs(e:GetDescendants())do if h:IsA("TextLabel")and bw(ad(h.Text),l.name)then return 3 end end end if e:GetAttribute("IsBoss")or L(E(e.Name).." "..E(e.Parent and e.Parent.Name),{"boss"})and e.Name~="BossArena"and e.Parent.Name~="BossArena"then return 2 end if e:GetExtentsSize().Y>=10 then return 1 end return 0 end local function bX(e)return e:FindFirstChildOfClass("Humanoid")or e:FindFirstChildOfClass("AnimationController")or e:FindFirstChild("HumanoidRootPart")end local aU,aV=0,0 local function aW()if P or not ay()then t=nil return nil end local bx=az(t)if bx and(aV==3 or os.clock()-aU<3)then return t end if not bx then t=nil end if os.clock()-aU<1 then return t end aU=os.clock()local J,aB,by=nil,0,0 for i,e in ipairs(workspace:GetDescendants())do if e:IsA("Model")and bX(e)and not bh:GetPlayerFromCharacter(e)and az(e)then local u,A=bW(e),e:GetExtentsSize().Y if au and u<3 then u=0 end if u>aB or(u==aB and u>0 and A>by)then J,aB,by=e,u,A end end end t,aV=J,aB if t then ac,at=t,true if aV==3 then au=true end end return t end local bY={"telegraph","warning","warn","indicator","aoe","danger","hitbox","marker"}local bZ={"fxswoosh","fxrift","combatfx.fxring",".decor."}local function ca(c)if not c:IsA("BasePart")or not c.Parent or c.CanCollide then return false end if L(E(c:GetFullName()),bZ)then return false end local j=c.Size local bz=math.max(j.X,j.Y,j.Z)if bz<4 or bz>250 or c.Transparency>=.98 then return false end local aX=E(c.Name).." "..E(c.Parent.Name)local o=as.Character if o and c:IsDescendantOf(o)then return false end if L(aX,bY)then return true end local e=c:FindFirstAncestorOfClass("Model")if e and e:FindFirstChildOfClass("Humanoid")then return false end local aY=c.Color return aY.R>.55 and aY.G<.45 and aY.B<.45 and math.min(j.X,j.Y,j.Z)<=3 end local function cb(c,g,aZ)local af,j=c.CFrame,c.Size local w=af:PointToObjectSpace(Vector3.new(g.X,c.Position.Y,g.Z))local aC,ba,bA=math.abs(af.RightVector.Y),math.abs(af.UpVector.Y),math.abs(af.LookVector.Y)local ai=math.max(aC,ba,bA)local cc=aC==ai or math.abs(w.X)<=j.X/2+aZ local cd=(ba==ai and aC~=ai)or math.abs(w.Y)<=j.Y/2+aZ local ce=(bA==ai and aC~=ai and ba~=ai)or math.abs(w.Z)<=j.Z/2+aZ return cc and cd and ce end local function bb(g)for c in pairs(ab)do if cb(c,g,z.DodgeMargin)then return false end end return true end local function bc(g)local aD=RaycastParams.new()aD.FilterType=Enum.RaycastFilterType.Exclude aD.FilterDescendantsInstances={as.Character,t}aD.RespectCanCollide=true return workspace:Raycast(g+Vector3.new(0,6,0),Vector3.new(0,-40,0),aD)end local function cf(ao)for b=6,z.DodgeMax,5 do local J,bd for y=0,15 do local k=y/16*math.pi*2 local c=ao+Vector3.new(math.cos(k)*b,0,math.sin(k)*b)if bb(c)then local N=bc(c)if N and av(c,-4)~=false and math.abs(N.Position.Y-ao.Y)<15 then local n=t and ah(t)local h=n and V(c,n.Position)or 0 if not bd or h<bd then J,bd=Vector3.new(c.X,N.Position.Y,c.Z),h end end end end if J then return J end end end U(workspace.DescendantAdded,function(c)if not hot or not c:IsA("BasePart")then return end task.delay(.03,function()if not aJ or not c.Parent then return end if not ay()then return end local i,b=M()if not b or V(c.Position,b.Position)>200 then return end if ca(c)then ab[c]=os.clock()end end)end)local function ap(cg,aN)task.spawn(function()while aJ do if aa then pcall(aN)end task.wait(cg)end end)end ap(.05,function()local p=os.clock()for c,q in pairs(ab)do if not c.Parent or c.Transparency>=.98 or p-q>z.WarnLife then ab[c]=nil end end if next(ab)==nil or not ay()then return end local i,b,f=M()if not b then return end if not bb(b.Position)then local aE=cf(b.Position)if aE then bj=p+.35 local A=aE.Y+f.HipHeight+b.Size.Y/2+.2 b.CFrame=CFrame.new(aE.X,A,aE.Z)*b.CFrame.Rotation f:MoveTo(b.Position)end end end)ap(.1,function()if not hot or os.clock()<bj or os.clock()<aL then return end local d=aW()if not d then return end local i,b,f=M()local n=ah(d)if not b or not n then return end local bB=z.FightDistance+math.min(math.max(n.Size.X,n.Size.Z)/2,20)local h=V(b.Position,n.Position)local aj=Vector3.new(b.Position.X-n.Position.X,0,b.Position.Z-n.Position.Z)aj=aj.Magnitude>.5 and aj.Unit or Vector3.new(0,0,1)local O=n.Position+aj*bB if h>bB+3 then if not bb(O)then return end if h>z.TeleportOver then local N=bc(O)local A=N and N.Position.Y+f.HipHeight+b.Size.Y/2+.2 or n.Position.Y b.CFrame=CFrame.new(O.X,A,O.Z)else f:MoveTo(O)end else b.CFrame=CFrame.lookAt(b.Position,Vector3.new(n.Position.X,b.Position.Y,n.Position.Z))end end)ap(z.SkillDelay,function()if not hot or os.clock()<aL then return end local d=aW()local i,b=M()if not d or not b then return end local n=ah(d)if not n or V(b.Position,n.Position)>z.SkillRange+math.max(n.Size.X,n.Size.Z)/2 then return end for i,I in ipairs({"SpecialButton","UltimateButton"})do local j=bS(I)if j and not string.find(aR(j),"%d")then aS(j)task.wait(.15)end end end)local be={}local aF,bf=0,true local bC=game:GetService("ProximityPromptService")local function bD(c)if not c.Parent or not c.Enabled then return false end local aA=E(c:GetFullName())if L(aA,{"shop","decor","lobby"})then return false end if L(aA.." "..E(c.ActionText).." "..E(c.ObjectText),{"arise"})then return true end return ac~=nil and not az(ac)and c:IsDescendantOf(ac)end local function aG(a)if not a then return nil end if a:IsA("BasePart")then return a.Position end if a:IsA("Attachment")then return a.WorldPosition end if a:IsA("Model")then local b=ah(a)return b and b.Position end end U(bC.PromptShown,function(c)be[c]=true end)U(bC.PromptHidden,function(c)be[c]=nil end)local function ch(a,bE)while a and a~=bE do if a:IsA("GuiObject")and not a.Visible then return false end a=a.Parent end return bE.Enabled end local function bF(a)if not(a:IsA("TextLabel")or a:IsA("TextButton"))or not string.find(ad(a.Text),"arise",1,true)then return nil end local ak=a:FindFirstAncestorWhichIsA("BillboardGui")if not ak or not ch(a,ak)then return nil end local g=aG(ak.Adornee or ak.Parent)if not g then return nil end return{gui=ak,pos=g,btn=ak:FindFirstChildWhichIsA("GuiButton",true)}end local bG=0 local function ci(cj)local function S(g)return g and bv(g)and V(g,cj)<150 end local s,r for c in pairs(be)do if not c.Parent then be[c]=nil elseif bD(c)and S(aG(c.Parent))then s=c end end if not az(t)and os.clock()-am<25 then for i,a in ipairs(T:GetDescendants())do local d=bF(a)if d and S(d.pos)then r=d break end end end if not s and not r and not az(t)and os.clock()-am<25 and os.clock()-bG>1 then bG=os.clock()for i,a in ipairs(workspace:GetDescendants())do if a:IsA("ProximityPrompt")then if bD(a)and S(aG(a.Parent))then s=a break end elseif not r then local d=bF(a)if d and S(d.pos)then r=d end end end end return s,r end local function bH(g,bI)local i,b,f=M()if not b or V(b.Position,g)<=bI+1 then return end local aj=Vector3.new(b.Position.X-g.X,0,b.Position.Z-g.Z).Unit local O=g+aj*bI local N=bc(O)local A=N and N.Position.Y+f.HipHeight+b.Size.Y/2+.2 or b.Position.Y b.CFrame=CFrame.new(O.X,A,O.Z)task.wait(.25)end local function ck(s,r)local v={}if s then if fireproximityprompt then v[#v+1]={"prompt",function()fireproximityprompt(s)end}end v[#v+1]={"hold",function()s:InputHoldBegin()task.wait(s.HoldDuration+.1)s:InputHoldEnd()end}end if r then if r.btn and(firesignal or getconnections)then v[#v+1]={"button",function()for i,aX in ipairs({"Activated","MouseButton1Click","MouseButton1Down"})do local Q=r.btn[aX]local H=getconnections and getconnections(Q)if not H or#H>0 then if firesignal then firesignal(Q)else for i,o in ipairs(H)do o:Fire()end end if H then return end end end end}end if D then v[#v+1]={"tap",function()local x,cl=workspace.CurrentCamera:WorldToViewportPoint(r.pos+r.gui.StudsOffset+r.gui.StudsOffsetWorldSpace)if not cl then return end D:SendMouseButtonEvent(x.X,x.Y,0,true,game,0)task.wait(.05)D:SendMouseButtonEvent(x.X,x.Y,0,false,game,0)end}end end if D then v[#v+1]={"key F",function()D:SendKeyEvent(true,Enum.KeyCode.F,false,game)task.wait(.1)D:SendKeyEvent(false,Enum.KeyCode.F,false,game)end}end if#v==0 then return end if not bf then aF=aF+1 end bf=false local aO=v[aF%#v+1]pcall(aO[2])end local aH=nil local bJ=0 ap(.25,function()if not hot and not at then return end local f=ax()if f.countdown or not ay()then aH=aH or os.clock()if f.countdown or os.clock()-aH>2 then at,au,P,aF,ac,al=false,false,false,0,nil,nil end return end aH=nil local d=aW()if d then al,am=ah(d).Position,os.clock()end local i,b=M()if not b then return end local s,r=ci(b.Position)local p=os.clock()if(s or r)and not(P and p-am>40)then P,aM=true,p aL=p+2 bH(s and aG(s.Parent)or r.pos,5)ck(s,r)task.wait(z.AriseDelay)aM=os.clock()return end bf=true if not d and not P and al and p-am<6 then bH(al,5)end local cm=P and p-aM>z.LeaveDelay or not P and at and not d and p-am>z.LeaveDelay if cm and p-bJ>3 then f=ax(true)if f.leave and string.find(ad(aR(f.leave)..(f.leave:IsA("TextLabel")and f.leave.Text or"")),"leave",1,true)then bJ=p bk=p+10 aS(f.leave)end end end)local bK,jt,jf,jn,lc,fs,ls=-100,-100,0,false,-100,nil,-100 ap(.5,function()if hot and jf==0 or os.clock()<bk or os.clock()-bK<z.JoinDelay then return end local f=ax()if f.leave or f.countdown or not f.btn then return end local nw=os.clock()if not fs or nw-ls>15 then fs=nw end ls=nw if nw-fs<10 then return end if not string.find(ad(aR(f.btn)..(f.btn:IsA("TextLabel")and f.btn.Text or"")),"clicktofight",1,true)then return end bK=os.clock()if jf>=3 and bK-jt<60 then bK=jt return end jt,jf,jn,hot=bK,jf+1,true,true local q=f.btn task.wait(.6)if aJ and aa and q.Parent and aP(q)then aS(q)end end)local function bM(x)aa=x and true or false if not aa then t,at,au,P,ac,al=nil,false,false,false,nil,nil table.clear(ab)end end local relicWant,lastFight=nil,-100
+do
+local log,t00,lastDump={},os.clock(),nil
+local function say(q)log[#log+1]=string.format("%.1f ",os.clock()-t00)..tostring(q)if#log>160 then table.remove(log,1)end end
+local function norm(o)return ad(o.Text)end
+local function mid(o)return o.AbsolutePosition.X+o.AbsoluteSize.X/2,o.AbsolutePosition.Y+o.AbsoluteSize.Y/2 end
+local function isText(o)return(o:IsA("TextLabel")or o:IsA("TextButton"))and o.Text~=""end
+local function isImg(o)return(o:IsA("ImageLabel")or o:IsA("ImageButton"))and o.Image~=""end
+local function onScr(o)
+local cam=workspace.CurrentCamera
+local v=cam and cam.ViewportSize
+if not v then return true end
+local x,y=mid(o)
+return x>=0 and y>=-80 and x<=v.X and y<=v.Y
+end
+local function find(root,fn,hidden)local me=root==T and T:FindFirstChild("UnifiedControlUI")for _,o in ipairs(root:GetDescendants())do if isText(o)and fn(o)and not(me and o:IsDescendantOf(me))and(hidden or(aP(o)and onScr(o)))then return o end end end
+local function btnOf(o)
+local a=o
+for _=1,4 do
+if not a or a==T or a:IsA("LayerCollector")or a:IsA("ScrollingFrame")then break end
+if a:IsA("GuiButton")then return a end
+a=a.Parent
+end
+a=o
+for _=1,2 do
+if not a or a:IsA("LayerCollector")or a:IsA("ScrollingFrame")then break end
+local b=a:FindFirstChildWhichIsA("GuiButton")
+if b then return b end
+a=a.Parent
+end
+end
+-- pressing: try each way until the game really reacts, then remember what worked
+local how={}
+local function fire(b,n)
+local ok,s=pcall(function()return b[n]end)
+if not ok then return false end
+local l
+if getconnections then local k,r=pcall(getconnections,s)if k then l=r if#l==0 then return false end end end
+if firesignal then return(pcall(firesignal,s))end
+if not l then return false end
+for _,c in ipairs(l)do pcall(function()c:Fire()end)end
+return true
+end
+local function tap(o)
+if not D or not aP(o)or not onScr(o)then return false end
+local g=bN:GetGuiInset()
+local x,y=mid(o)
+if W.MenuHide then pcall(W.MenuHide,true)task.wait(.05)end
+local ok=pcall(function()D:SendMouseButtonEvent(x+g.X,y+g.Y,0,true,game,0)task.wait(.05)D:SendMouseButtonEvent(x+g.X,y+g.Y,0,false,game,0)end)
+if W.MenuHide then pcall(W.MenuHide,false)end
+return ok
+end
+local function press(kind,b,check,t)
+local list={how[kind]}
+for _,m in ipairs({"Activated","MouseButton1Click","MouseButton1Down","tap"})do if m~=how[kind]then list[#list+1]=m end end
+for _,m in ipairs(list)do
+if check()then return true end
+if not b.Parent then break end
+local done
+if m=="tap"then done=tap(b)elseif b:IsA("GuiButton")then done=fire(b,m)if done and m=="MouseButton1Down"then task.wait(.05)fire(b,"MouseButton1Up")end end
+if done then
+for _=1,math.ceil((how[kind]==m and math.max(t,2)or t)/.05)do
+if check()then if how[kind]~=m then say(kind.." works with "..m)end how[kind]=m return true end
+task.wait(.05)
+end
+end
+end
+return check()and true or false
+end
+-- the relics window: equipped label, list, right side panel
+local PAT="equipped%s*(%d+)%s*/%s*(%d+)"
+local lc
+local function eq()
+if not(lc and lc.Parent and aP(lc)and onScr(lc)and string.find(aQ(lc.Text),PAT))then lc=find(T,function(o)return string.find(aQ(o.Text),PAT)~=nil end)end
+if not lc then return end
+local a,b=string.match(aQ(lc.Text),PAT)
+return lc,tonumber(a),tonumber(b)
+end
+local sc
+local function win()
+local lab,n,m=eq()
+if not lab then return end
+if not(sc and sc.Parent and aP(sc))then
+sc=nil
+local g,ba=lab:FindFirstAncestorWhichIsA("ScreenGui"),0
+local x,y=mid(lab)
+for _,s in ipairs(g:GetDescendants())do
+if s:IsA("ScrollingFrame")and aP(s)and onScr(s)then
+local p,z=s.AbsolutePosition,s.AbsoluteSize
+if p.Y>y and x>=p.X-40 and x<=p.X+z.X and z.X*z.Y>ba then sc,ba=s,z.X*z.Y end
+end
+end
+end
+if not sc then return end
+return{lab=lab,n=n,m=m,sf=sc,g=lab:FindFirstAncestorWhichIsA("ScreenGui")}
+end
+local function cards(sf)
+local seen,l={},{}
+for _,o in ipairs(sf:GetDescendants())do
+if isText(o)and not string.find(o.Text,"%d")and norm(o)~=""then
+local a=o
+while a.Parent~=sf and a.Parent.AbsoluteSize.X<=sf.AbsoluteSize.X*.4 do a=a.Parent end
+if not seen[a]then
+seen[a]=true
+local it={o=a,n="",c=1,s="",y=a.AbsolutePosition.Y,x=a.AbsolutePosition.X}
+local pic=false
+for _,k in ipairs(a:GetDescendants())do
+if isImg(k)then pic=true end
+if isText(k)then
+local q=string.gsub(string.gsub(k.Text,"<.->",""),"^%s*(.-)%s*$","%1")
+local c=string.match(string.lower(q),"^x%s*(%d+)$")
+if c then it.c=tonumber(c)
+elseif string.find(q,"%",1,true)or string.find(q,"^%+%d")then it.s=q
+elseif not string.find(q,"%d")and#norm(k)>#it.n then it.n,it.t=norm(k),q end
+end
+end
+if pic and it.t and it.s~=""then l[#l+1]=it end
+end
+end
+end
+return l
+end
+local function cardOf(w,name)for _,c in ipairs(cards(w.sf))do if c.n==name then return c.o end end end
+local function side(w,fn)
+local s=w.sf
+local x0,y0,y1=s.AbsolutePosition.X+s.AbsoluteSize.X,w.lab.AbsolutePosition.Y-80,s.AbsolutePosition.Y+s.AbsoluteSize.Y+80
+return find(w.g,function(o)if not fn(o)then return false end local x,y=mid(o)return x>x0 and y>y0 and y<y1 end)
+end
+local function selected(w,name)return side(w,function(o)return norm(o)==name end)~=nil end
+local function sideBtn(w,word)return side(w,function(o)return norm(o)==word end)end
+local function key(o)local r=o.ImageRectOffset return o.Image.."|"..r.X..","..r.Y end
+local function icons(w)
+local cnt,per,map={},{},{}
+for _,c in ipairs(cards(w.sf))do
+local seen={}
+local all=c.o:GetDescendants()all[#all+1]=c.o
+for _,o in ipairs(all)do if isImg(o)then local k=key(o)if not seen[k]then cnt[k]=(cnt[k]or 0)+1 end seen[k]=math.max(seen[k]or 0,o.AbsoluteSize.X*o.AbsoluteSize.Y)end end
+per[c.n]=seen
+end
+for n,seen in pairs(per)do
+local bk,bs
+for k,s in pairs(seen)do if cnt[k]==1 and(not bk or s>bs)then bk,bs=k,s end end
+if bk then map[bk]=n end
+end
+return map
+end
+-- the equipped row, left to right; a slot with a price on it is never touched
+local function slots(w)
+local top,bot=w.lab.AbsolutePosition.Y+w.lab.AbsoluteSize.Y/2,w.sf.AbsolutePosition.Y
+local x0,x1,h=w.sf.AbsolutePosition.X-10,w.sf.AbsolutePosition.X+w.sf.AbsoluteSize.X+10,bot-top
+local l,txt,map={},{},icons(w)
+for _,o in ipairs(w.g:GetDescendants())do
+if o:IsA("GuiObject")and not o:IsDescendantOf(w.sf)and aP(o)then
+local x,y=mid(o)
+if y>top and y<bot and x>x0 and x<x1 then
+if isText(o)and o~=w.lab then txt[#txt+1]={x,o.Text}end
+local z=o.AbsoluteSize
+if z.Y>=h*.25 and z.X>=z.Y*.6 and z.X<=z.Y*1.6 then
+local s
+for _,k in ipairs(l)do if math.abs(k.x-x)<z.X*.45 then s=k end end
+if not s then s={x=x,w=0}l[#l+1]=s end
+if isImg(o)and map[key(o)]then s.n=map[key(o)]end
+local btn=o:IsA("GuiButton")
+if(btn and not s.btn)or(btn==(s.btn or false)and z.X>s.w)then s.o,s.btn,s.w=o,btn,z.X end
+end
+end
+end
+end
+table.sort(l,function(a,b)return a.x<b.x end)
+local out={}
+for _,s in ipairs(l)do
+local paid=false
+for _,q in ipairs(txt)do if math.abs(q[1]-s.x)<s.w*.6 and string.find(q[2],"%d")then paid=true end end
+if not paid and#out<w.m then out[#out+1]=s end
+end
+return out
+end
+local function read(w)
+local l,c={},0
+for _,s in ipairs(slots(w))do if s.n then l[s.n]=(l[s.n]or 0)+1 c=c+1 end end
+return l,c
+end
+local function desc(o)
+local z=o.AbsoluteSize
+local q=o.ClassName.." "..o.Name.." "..math.floor(o.AbsolutePosition.X)..","..math.floor(o.AbsolutePosition.Y).." "..math.floor(z.X).."x"..math.floor(z.Y)
+if isText(o)then q=q.." '"..string.sub(o.Text,1,40).."'"end
+if isImg(o)then q=q.." img"..string.sub(o.Image,-14)end
+if o:IsA("GuiButton")and getconnections then for _,n in ipairs({"Activated","MouseButton1Click","MouseButton1Down"})do local k,r=pcall(function()return#getconnections(o[n])end)if k and r>0 then q=q.." "..n..r end end end
+return q
+end
+local function dump()
+local l={}
+local w=win()
+if not w then return"window closed"end
+l[1]="LAB "..desc(w.lab)l[2]="LIST "..desc(w.sf)
+local cs=cards(w.sf)
+l[3]="cards "..#cs
+for i=1,math.min(2,#cs)do l[#l+1]="CARD "..desc(cs[i].o)for _,o in ipairs(cs[i].o:GetDescendants())do if o:IsA("GuiObject")then l[#l+1]=" "..desc(o)end end end
+for i,s in ipairs(slots(w))do l[#l+1]="SLOT"..i.." "..tostring(s.n).." "..desc(s.o)end
+local x0=w.sf.AbsolutePosition.X+w.sf.AbsoluteSize.X
+for _,o in ipairs(w.g:GetDescendants())do if#l<90 and o:IsA("GuiObject")and(isText(o)or o:IsA("GuiButton"))and aP(o)and onScr(o)and(mid(o))>x0 then l[#l+1]="SIDE "..desc(o)end end
+return table.concat(l,"\n")
+end
+local function pick(w,name)
+if selected(w,name)then return true end
+local c=cardOf(w,name)
+if not c then return false end
+pcall(function()w.sf.CanvasPosition=Vector2.new(0,math.max(0,c.AbsolutePosition.Y-w.sf.AbsolutePosition.Y+w.sf.CanvasPosition.Y-20))end)
+task.wait(.05)
+local b=c:IsA("GuiButton")and c or c:FindFirstChildWhichIsA("GuiButton",true)or c
+return press("card",b,function()local k=win()return k~=nil and selected(k,name)end,.5)
+end
+local function opener(word)
+local f=function(o)return norm(o)==word and btnOf(o)~=nil end
+return find(T,f)or find(T,f,true)
+end
+local mine=false
+local function open()
+local function ready()local w=win()return w~=nil and#cards(w.sf)>0 end
+if not eq()then
+local o=opener("inventory")
+if not o then return false end
+mine=true
+press("open",btnOf(o),function()return eq()~=nil or find(T,function(q)return norm(q)=="relics"end)~=nil end,1)
+end
+if not ready()or not find(T,function(q)return norm(q)=="relics"end)then task.wait(.3)end
+if not ready()then
+local o=opener("relics")
+if o then press("tab",btnOf(o),ready,1)end
+end
+return ready()
+end
+local function shut()
+if not mine then return end
+mine=false
+local title=find(T,function(o)return norm(o)=="inventory"and not(btnOf(o)and ad(aR(btnOf(o)))=="inventory")end)or eq()
+if not title then return end
+local g=title:FindFirstAncestorWhichIsA("ScreenGui")
+local tx,ty=mid(title)
+local best,bd
+for _,o in ipairs(g:GetDescendants())do
+local hit=isText(o)and norm(o)=="x"
+if not hit and o:IsA("GuiButton")then local n=ad(o.Name)hit=n=="close"or n=="closebutton"or n=="closebtn"or n=="exit"or n=="x"end
+if hit and aP(o)and onScr(o)then local x,y=mid(o)local h=(x-tx)^2+(y-ty)^2 if not bd or h<bd then best,bd=o,h end end
+end
+local gone=function()return eq()==nil end
+if best and press("x",btnOf(best)or best,gone,.6)then return end
+local o=opener("inventory")
+if o then press("open",btnOf(o),gone,.6)end
+end
+-- close the BOSS DEFEATED window
+ap(.6,function()
+if os.clock()-lastFight>15 or(t and az(t))then return end
+local o=find(T,function(o)return string.find(norm(o),"bossdefeated",1,true)~=nil end)
+if not o then return end
+local g=o:FindFirstAncestorWhichIsA("ScreenGui")
+local tx,ty=mid(o)
+local best,bd
+for _,q in ipairs(g:GetDescendants())do
+if isText(q)and norm(q)=="x"and aP(q)and onScr(q)then local x,y=mid(q)local h=(x-tx)^2+(y-ty)^2 if not bd or h<bd then best,bd=q,h end end
+end
+if best then press("popup",btnOf(best)or best,function()return not o.Parent or not aP(o)end,.5)end
+end)
+local function apply(goal,known)
+local t1=os.clock()
+local function stop()return relicWant.goal~=goal or not aJ or os.clock()-t1>45 end
+local seq,want={},{}
+for _,g in ipairs(goal)do want[g[1]]=g[2]for _=1,g[2]do seq[#seq+1]=g[1]end end
+say("SET "..table.concat(seq,","))
+if not open()then return"no inventory"end
+local w=win()
+local have,c=read(w)
+local same=c==w.n and w.n==#seq
+for n,k in pairs(want)do if have[n]~=k then same=false end end
+if same then say("already on")return end
+-- 1) take everything off
+local slotDead=false
+local function takeOff(names)
+local k0=win()
+local less=function()local k=win()return k~=nil and k.n<k0.n end
+local b=not names and sideBtn(k0,"unequip")
+if b then return press("off",btnOf(b)or b,less,3)end
+if not names and not slotDead then
+local l=slots(k0)
+local s
+for _,q in ipairs(l)do if q.n then s=q break end end
+s=s or l[1]
+if s and press("slot",s.o,function()local k=win()return less()or k~=nil and sideBtn(k,"unequip")~=nil end,.4)then
+if less()then return true end
+b=sideBtn(win(),"unequip")
+return b~=nil and press("off",btnOf(b)or b,less,3)
+end
+slotDead=true
+say("slots do not react")
+end
+for _,n in ipairs(names or known)do
+if stop()then return false end
+local k=win()
+if k and pick(k,n)then
+b=sideBtn(win(),"unequip")
+if b then return press("off",btnOf(b)or b,less,3)end
+end
+end
+return false
+end
+local miss=0
+while w and w.n>0 and not stop()and miss<2 do
+if not takeOff()then miss=miss+1 end
+w=win()
+end
+if not w then return"closed"end
+say("left on after removing: "..w.n)
+-- 2) put the chosen ones on
+local err
+local function putOn(n)
+local k0=win()
+if not k0 or not pick(k0,n)then return false,"cant select "..n end
+k0=win()
+local b=k0 and selected(k0,n)and sideBtn(k0,"equip")
+if not b then return false,"no equip "..n end
+return press("on",btnOf(b)or b,function()local k=win()return k~=nil and k.n>k0.n end,3),"equip failed "..n
+end
+if w.n==0 then
+local bad={}
+while not stop()do
+w=win()
+if not w then return"closed"end
+if w.n>=#seq or w.n>=w.m then break end
+local n=seq[w.n+1]
+local ok,e=putOn(n)
+if not ok then
+bad[n]=(bad[n]or 0)+1
+say(e)
+if bad[n]>=2 then err=e for i=#seq,w.n+1,-1 do if seq[i]==n then table.remove(seq,i)end end end
+end
+end
+else
+-- the game only lets us swap: fill a free place, then remove an old one
+local placed=read(w)
+for n,k in pairs(placed)do placed[n]=math.min(k,want[n]or 0)end
+for _=1,24 do
+if stop()then break end
+w=win()
+if not w then return"closed"end
+local nxt
+for _,n in ipairs(seq)do if(placed[n]or 0)<want[n]then nxt=n break end end
+if not nxt then break end
+if w.n<w.m then
+local ok,e=putOn(nxt)
+if ok then placed[nxt]=(placed[nxt]or 0)+1 else say(e)err=e want[nxt]=placed[nxt]or 0 end
+else
+local now,seen=read(w)
+local old={}
+if seen==w.n then for n,k in pairs(now)do if k>(want[n]or 0)then old[#old+1]=n end end
+else for _,n in ipairs(known)do if not want[n]then old[#old+1]=n end end end
+if not takeOff(old)then err="cant remove old"break end
+end
+end
+end
+w=win()
+if w then
+local now,seen=read(w)
+local q={}
+for n,k in pairs(now)do q[#q+1]=n.."x"..k end
+say("RESULT "..w.n.."/"..w.m.." "..(seen==w.n and table.concat(q,",")or"(icons not readable)"))
+end
+return err
+end
+local function scan()
+if not open()then return nil,"no inventory"end
+local l=cards(win().sf)
+if#l==0 then return nil,"no relics found"end
+table.sort(l,function(a,b)if math.abs(a.y-b.y)>5 then return a.y<b.y end return a.x<b.x end)
+local out={}
+for _,i in ipairs(l)do out[#out+1]={n=i.n,t=i.t,c=i.c,s=i.s}end
+return out
+end
+local scanCb
+W.RelicScan=function(cb)scanCb=cb end
+W.RelicSet=function(goal,known,cb,force)relicWant={goal=goal,known=known,cb=cb,force=force}end
+W.RelicLog=function()
+local r={}
+pcall(function()for _,o in ipairs(game:GetService("ReplicatedStorage"):FindFirstChild("Remotes"):GetChildren())do r[#r+1]=o.Name end end)
+local ok,d=pcall(dump)
+return string.sub(table.concat(log,"\n").."\n--NOW--\n"..tostring(d).."\n--LAST ERROR--\n"..tostring(lastDump).."\n--REMOTES--\n"..table.concat(r,","),1,15000)
+end
+local worn
+task.spawn(function()
+while aJ do
+if scanCb then
+local cb=scanCb
+scanCb=nil
+local ok,l,e=pcall(scan)
+pcall(shut)
+if not ok then say("scan error "..tostring(l))end
+pcall(cb,ok and l or nil,ok and e or"error")
+end
+local w=relicWant
+if w and not w.done then
+local sig=""
+for _,g in ipairs(w.goal)do sig=sig..g[1]..g[2]end
+if sig==worn and not w.force then
+w.done=true
+else
+if w.cb then pcall(w.cb,"...")end
+worn=nil
+local ok,e=pcall(apply,w.goal,w.known)
+if not ok then say("error "..tostring(e))e="error"end
+if e then say("FAILED "..e)local k,d=pcall(dump)if k then lastDump=d end end
+if relicWant==w then
+pcall(shut)
+w.try=(w.try or 0)+1
+if e=="no inventory"and w.try<3 then task.wait(1.5)
+else
+w.done=true
+if not e then worn=sig end
+if w.cb then pcall(w.cb,e)end
+end
+end
+end
+end
+task.wait(.4)
+end
+end)
+end
+-- boss health from 0 to 1: model values, the bar over the boss, or the big bar on top
+local SU={}
+for i,n in ipairs({"k","m","b","t","qa","qi","sx","sp","oc","no","dc","ud","dd","td","qad","qid","sxd","spd","ocd","nod","vg","uvg","dvg","tvg","qavg","qivg","sxvg","spvg","ocvg","novg","tg"})do SU[n]=i end
+SU[""]=0
+local function ratio(q)
+local a,s,c,z=string.match(aQ(q),"^%s*([%d%.,]+)%s*(%a*)%s*/%s*([%d%.,]+)%s*(%a*)%s*$")
+if not a then return end
+local x,y=tonumber((string.gsub(a,",",""))),tonumber((string.gsub(c,",","")))
+if not x or not y or y<=0 or(z==""and y<1000)then return end
+if x==0 then return 0 end
+local d=0
+if s~=z then if not SU[s]or not SU[z]then return end d=SU[s]-SU[z]end
+return x*1000^d/y
+end
+local hl,hs=nil,0
+W.AutoBossHP=function()
+if not hot then return end
+local r
+local function low(v)if v and v>=0 and v<=1.01 and(not r or v<r)then r=v end end
+if t and t.Parent then
+local x,m=bV(t)
+if x and m and m>0 and x>0 then low(x/m)end
+for _,o in ipairs(t:GetDescendants())do if o:IsA("TextLabel")then low(ratio(o.Text))end end
+end
+if not(hl and hl.Parent and aP(hl)and ratio(hl.Text))then
+hl=nil
+if os.clock()-hs>1 then
+hs=os.clock()
+local cam=workspace.CurrentCamera
+local v=cam and cam.ViewportSize
+for _,o in ipairs(T:GetDescendants())do
+if v and o:IsA("TextLabel")and string.find(o.Text,"/",1,true)and ratio(o.Text)and aP(o)then
+local x,y=o.AbsolutePosition.X+o.AbsoluteSize.X/2,o.AbsolutePosition.Y+o.AbsoluteSize.Y/2
+if y<v.Y*.35 and x>v.X*.25 and x<v.X*.75 then hl=o break end
+end
+end
+end
+end
+if hl then low(ratio(hl.Text))end
+return r
+end
+W.AutoBossBusy=function()
+if not aa then jn,hot=false,false return false end
+local i,b=M()
+if not b then return jn end
+if jn then lastFight=os.clock()end
+local f,p=ax(),os.clock()
+local k=av(b.Position,20)
+local pos=k
+if k==nil then k=aT end
+if f.countdown and jn then lc=p end
+if k then jf,fs=0,nil if aT and(pos or f.leave)then jn=true end end
+if jn and not k and p-bK>=8 and p-lc>=8 then jn=false end
+hot=jn
+return jn,jn and(k or f.countdown)
+end
+W.AutoBoss=bM W.AutoBossStop=function()aJ,aa=false,false for i,o in ipairs(aK)do pcall(function()o:Disconnect()end)end W.AutoBoss,W.AutoBossStop,W.AutoBossBusy,W.RelicSet,W.RelicScan,W.RelicLog,W.AutoBossHP=nil,nil,nil,nil,nil,nil,nil end end)
+loadCfg()prot()UI=mkGui()bind()
+tryAuto()
+task.spawn(function()
+local fr,ds
+while alive do
+local d=bp and 2 or(S.tpL or S.dgL)and 1 or 0
+if d~=ds and UI then ds=d UI.dot.Visible=d>0 UI.dot.BackgroundColor3=d==2 and Q.warn or Q.on end
+local ok,bz,ins=pcall(function()if S.boss then return G.AutoBossBusy()end end)
+if ok and bz then
+fr=nil
+if not bp then bossPause()end
+if ins and S.rl and not bp.rel then bp.rel=true relicUse(1)end
+if bp.rel and S.rl and not bp.low then
+local k,h=pcall(function()return G.AutoBossHP()end)
+bp.lc=k and h and h>0 and h<=S.hp/100 and(bp.lc or 0)+1 or 0
+if bp.lc>=2 then bp.low=true relicUse(4)end
+end
+elseif bp then
+fr=fr or os.clock()
+if not S.boss or os.clock()-fr>=3 then fr=nil bossResume()end
+end
+task.wait(.2)
+end
+end)
+K[#K+1]=lp.CharacterAdded:Connect(function()
+local wN,wA,wD,wT=S.nc,S.at,S.dgL and S.autoExec,S.tpL
+stopTpL()stopDgL()stopNC()stopAT()markP()
+task.wait(.5)
+if not alive then return end
+if wN then startNC()end if wA then startAT()end if wD then startDgL()end if wT then startTpL()end
+end)
+]==]
+if writefile then pcall(writefile,"UCUI_main.lua",SRC)end
+assert(loadstring(SRC))()
